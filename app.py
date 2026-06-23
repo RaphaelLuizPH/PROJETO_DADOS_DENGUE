@@ -19,7 +19,7 @@ peek = ibge[:1000]
 bar = st.sidebar
 
 
-tab = bar.selectbox("Selecione a aba", ["Óbitos e Hospitalizações", "Yasmin", "Natanael"])
+tab = bar.selectbox("Selecione a aba", ["Óbitos e Hospitalizações", "Yasmin", "Análise de Risco"])
 
 
 
@@ -28,10 +28,7 @@ match tab:
         analysis.yasmin.render(dengue_df)
     case "Óbitos e Hospitalizações":
         analysis.severity_analysis.render(dengue_df)
-    case "Natanael":
+    case "Análise de Risco":
         analysis.natanael.render(dengue_df)
-
-
-
 
 

@@ -1,11 +1,7 @@
 import streamlit as st
 import pandas as pd
-import plotly.express as px
-import plotly.graph_objects as go
-from plotly.subplots import make_subplots
+import matplotlib.pyplot as plt
 from pandas import DataFrame
-
-
 
 """
 dengue_df = pd.read_csv("DENGBR_26.csv", low_memory=False)
@@ -37,8 +33,6 @@ mapeamentoUFs = {
     for _, row in dfMapeamento.iterrows()
 }
 
-
-
 def render(dadosDengue: DataFrame):
     st.title("Análise de Dengue - Natanael")
     
@@ -48,6 +42,9 @@ def render(dadosDengue: DataFrame):
     ])
 
     dadosLimpos = dadosDengue.copy()
+ 
+    dadosLimpos = dadosLimpos.drop_duplicates()
+    
     dadosLimpos['codigoUF'] = pd.to_numeric(dadosLimpos['SG_UF'], errors='coerce')
     dadosLimpos = dadosLimpos.dropna(subset=['codigoUF'])
     dadosLimpos['Estado'] = dadosLimpos['codigoUF'].map(lambda x: mapeamentoUFs.get(x, {}).get('sigla', 'N/A'))
@@ -101,76 +98,68 @@ def render(dadosDengue: DataFrame):
 
         if opcaoGrafico == "Total de Casos por Estado":
             dadosOrdenados = dadosAgrupados.sort_values(by='totalCasos', ascending=False)
-            figuraCasos = px.bar(
-                dadosOrdenados,
-                x='Estado',
-                y='totalCasos',
-                labels={'totalCasos': 'Quantidade de Casos', 'Estado': 'Estado'},
-                title='Casos de Dengue por Estado'
-            )
-            st.plotly_chart(figuraCasos, use_container_width=True)
+            fig, ax = plt.subplots(figsize=(10, 5))
+            ax.bar(dadosOrdenados['Estado'], dadosOrdenados['totalCasos'], color='#1f77b4', edgecolor='black')
+            ax.set_title('Casos de Dengue por Estado')
+            ax.set_xlabel('Estado')
+            ax.set_ylabel('Quantidade de Casos')
+            ax.grid(axis='y', linestyle='--', alpha=0.7)
+            plt.xticks(rotation=45)
+            fig.tight_layout()
+            st.pyplot(fig)
+            plt.close(fig)
 
         elif opcaoGrafico == "Total de Hospitalizações por Estado":
             dadosOrdenados = dadosAgrupados.sort_values(by='totalHospitalizacoes', ascending=False)
-            figuraHosp = px.bar(
-                dadosOrdenados,
-                x='Estado',
-                y='totalHospitalizacoes',
-                labels={'totalHospitalizacoes': 'Quantidade de Internações', 'Estado': 'Estado'},
-                title='Hospitalizações por Estado'
-            )
-            st.plotly_chart(figuraHosp, use_container_width=True)
+            fig, ax = plt.subplots(figsize=(10, 5))
+            ax.bar(dadosOrdenados['Estado'], dadosOrdenados['totalHospitalizacoes'], color='#ff7f0e', edgecolor='black')
+            ax.set_title('Hospitalizações por Estado')
+            ax.set_xlabel('Estado')
+            ax.set_ylabel('Quantidade de Internações')
+            ax.grid(axis='y', linestyle='--', alpha=0.7)
+            plt.xticks(rotation=45)
+            fig.tight_layout()
+            st.pyplot(fig)
+            plt.close(fig)
 
         elif opcaoGrafico == "% de Casos Graves por Estado":
             dadosOrdenados = dadosAgrupados.sort_values(by='taxaCasosGraves', ascending=False)
-            figuraGraves = px.bar(
-                dadosOrdenados,
-                x='Estado',
-                y='taxaCasosGraves',
-                labels={'taxaCasosGraves': 'Taxa de Casos Graves (%)', 'Estado': 'Estado'},
-                title='Porcentagem de Casos Graves por Estado'
-            )
-            st.plotly_chart(figuraGraves, use_container_width=True)
+            fig, ax = plt.subplots(figsize=(10, 5))
+            ax.bar(dadosOrdenados['Estado'], dadosOrdenados['taxaCasosGraves'], color='#d62728', edgecolor='black')
+            ax.set_title('Porcentagem de Casos Graves por Estado')
+            ax.set_xlabel('Estado')
+            ax.set_ylabel('Taxa de Casos Graves (%)')
+            ax.grid(axis='y', linestyle='--', alpha=0.7)
+            plt.xticks(rotation=45)
+            fig.tight_layout()
+            st.pyplot(fig)
+            plt.close(fig)
 
-        st.subheader("Top 4 e Maranhão")
+        st.subheader("Comparativo Focado: Top 4 Estados em Casos vs. Maranhão")
         estadosFoco = ['GO', 'MG', 'SP', 'TO', 'MA']
         dadosFoco = dadosAgrupados[dadosAgrupados['Estado'].isin(estadosFoco)].copy()
         dadosFoco['Estado'] = pd.Categorical(dadosFoco['Estado'], categories=estadosFoco, ordered=True)
         dadosFoco = dadosFoco.sort_values('Estado')
 
-        figuraDupla = make_subplots(specs=[[{"secondary_y": True}]])
-        figuraDupla.add_trace(
-            go.Bar(
-                x=dadosFoco['Estado'], 
-                y=dadosFoco['totalCasos'], 
-                name='Total de Casos',
-                marker_color='#1f77b4',
-                opacity=0.75
-            ),
-            secondary_y=False
-        )
-        figuraDupla.add_trace(
-            go.Scatter(
-                x=dadosFoco['Estado'], 
-                y=dadosFoco['totalHospitalizacoes'], 
-                name='Hospitalizações (Linha de Tendência)',
-                mode='lines+markers',
-                line=dict(color='#ff7f0e', width=3),
-                marker=dict(size=10, symbol='diamond')
-            ),
-            secondary_y=True
-        )
+        fig, ax1 = plt.subplots(figsize=(10, 5))
+        
+        color = '#1f77b4'
+        ax1.set_xlabel('Estado')
+        ax1.set_ylabel('Total de Casos (Eixo Azul)', color=color)
+        ax1.bar(dadosFoco['Estado'], dadosFoco['totalCasos'], color=color, alpha=0.75, edgecolor='black', label='Total de Casos')
+        ax1.tick_params(axis='y', labelcolor=color)
+        ax1.grid(axis='y', linestyle='--', alpha=0.5)
 
-        figuraDupla.update_layout(
-            title_text="Total de Casos x Total de Hospitalizações por Estado",
-            hovermode="x unified",
-            legend=dict(x=0.01, y=0.99, bgcolor='rgba(255,255,255,0.5)')
-        )
-        figuraDupla.update_xaxes(title_text="Estado")
-        figuraDupla.update_yaxes(title_text="Total de Casos", secondary_y=False)
-        figuraDupla.update_yaxes(title_text="Total de Hospitalizações", secondary_y=True)
-        st.plotly_chart(figuraDupla, use_container_width=True)
+        ax2 = ax1.twinx()
+        color = '#ff7f0e'
+        ax2.set_ylabel('Total de Hospitalizações (Eixo Laranja)', color=color)
+        ax2.plot(dadosFoco['Estado'], dadosFoco['totalHospitalizacoes'], color=color, marker='D', markersize=8, linewidth=3, label='Hospitalizações')
+        ax2.tick_params(axis='y', labelcolor=color)
 
+        plt.title("Total de Casos x Total de Hospitalizações por Estado")
+        fig.tight_layout()
+        st.pyplot(fig)
+        plt.close(fig)
 
         st.markdown("**Tabelinha de referência:**")
         totalizadorFoco = dadosFoco[['Estado', 'totalCasos', 'totalHospitalizacoes', 'taxaHospitalizacao']].copy()
@@ -194,46 +183,31 @@ def render(dadosDengue: DataFrame):
             hide_index=True
         )
 
-       #
-
-        st.header("Comparativo de Gravidade\n\n")
-        st.subheader("Casos Graves e Óbitos por Estado (%)")
-
-        dadosLongos = pd.melt(
-            dadosFoco,
-            id_vars=['Estado'],
-            value_vars=['taxaCasosGraves', 'taxaObitos'],
-            var_name='Metrica',
-            value_name='Taxa (%)'
+        st.subheader("Comparativo de Gravidade: Casos Graves e Óbitos por Estado (%)")
+        st.markdown(
+            """
+            Esta análise exibe o impacto clínico crítico por meio de um **gráfico de barras empilhadas**, 
+            demonstrando a proporção de casos que evoluíram para **Casos Graves** e os que resultaram em **Óbito** 
+            para cada 100 casos notificados.
+            """
         )
+
+        fig, ax = plt.subplots(figsize=(10, 5))
+        ax.bar(dadosFoco['Estado'], dadosFoco['taxaCasosGraves'], label='Taxa de Casos Graves (%)', color='#d62728', edgecolor='black')
+        ax.bar(dadosFoco['Estado'], dadosFoco['taxaObitos'], bottom=dadosFoco['taxaCasosGraves'], label='Taxa de Óbitos (%)', color='#400000', edgecolor='black')
         
-        dadosLongos['Metrica'] = dadosLongos['Metrica'].replace({
-            'taxaCasosGraves': '% de Casos Graves',
-            'taxaObitos': '% de Óbitos'
-        })
+        ax.set_title('Taxa de Casos Graves e Óbitos (%) por Caso Registrado')
+        ax.set_xlabel('Estado')
+        ax.set_ylabel('Proporção em Relação aos Casos (%)')
+        ax.legend(title="Desfecho Crítico")
+        ax.grid(axis='y', linestyle='--', alpha=0.7)
+        fig.tight_layout()
+        st.pyplot(fig)
+        plt.close(fig)
 
-        figuraTaxaGraves = px.bar(
-            dadosLongos,
-            x='Estado',
-            y='Taxa (%)',
-            color='Metrica',
-            labels={'Taxa (%)': 'Proporção em Relação aos Casos (%)', 'Estado': 'Estado', 'Metrica': 'Desfecho Crítico'},
-            title='Taxa de Casos Graves e Óbitos (%) por Caso Registrado',
-            color_discrete_map={
-                'Taxa de Casos Graves (%)': '#d62728',
-                'Taxa de Óbitos (%)': '#400000'         
-            }
-        )
-        figuraTaxaGraves.update_layout(barmode='stack')
-        st.plotly_chart(figuraTaxaGraves, use_container_width=True)
-
-  
-        st.markdown("**Tabelinha de Referência de Gravidade:**")
+        st.markdown("**Tabelinha de referência da gravidade:**")
         totalizadorGravidade = dadosFoco[['Estado', 'totalCasos', 'totalCasosGraves', 'taxaCasosGraves', 'totalObitos', 'taxaObitos']].copy()
-        
-    
         totalizadorGravidade['taxaGravidadeGeral'] = totalizadorGravidade['taxaCasosGraves'] + totalizadorGravidade['taxaObitos']
-        
         
         somaCasos = totalizadorGravidade['totalCasos'].sum()
         somaGraves = totalizadorGravidade['totalCasosGraves'].sum()
@@ -251,26 +225,25 @@ def render(dadosDengue: DataFrame):
         totalizadorGravidade = pd.concat([totalizadorGravidade, linhaTotalGravidade], ignore_index=True)
         
         totalizadorGravidade.columns = [
-            "Estado", "Total de Casos", "Casos Graves", "% de Casos Graves", 
-            "Óbitos", "% de Óbitos", "% de Gravidade Geral"
+            "Estado", "Total de Casos", "Casos Graves", "Taxa de Casos Graves", 
+            "Óbitos", "Taxa de Óbitos", "Percentual Gravidade Geral"
         ]
         st.dataframe(
             totalizadorGravidade.style.format({
                 "Total de Casos": "{:,}",
                 "Casos Graves": "{:,}",
-                "% de Casos Graves": "{:.3f}%",
+                "Taxa de Casos Graves": "{:.3f}%",
                 "Óbitos": "{:,}",
-                "% de Óbitos": "{:.3f}%",
-                "% de Gravidade Geral": "{:.3f}%"
+                "Taxa de Óbitos": "{:.3f}%",
+                "Percentual Gravidade Geral": "{:.3f}%"
             }),
             use_container_width=True,
             hide_index=True
         )
 
      
-        st.subheader("Tabela Consolidada de Dados (Geral)")
+        st.subheader("Tabela Consolidada de Dados")
         
-        # Calcular totais e taxas consolidadas de todo o país
         somaCasosNacional = dadosAgrupados['totalCasos'].sum()
         somaHospNacional = dadosAgrupados['totalHospitalizacoes'].sum()
         somaGravesNacional = dadosAgrupados['totalCasosGraves'].sum()
@@ -302,9 +275,9 @@ def render(dadosDengue: DataFrame):
                 "Total de Hospitalizações": "{:,}",
                 "Total de Casos Graves": "{:,}",
                 "Total de Óbitos": "{:,}",
-                "Taxa de Hospitalização (%)": "{:.2f}%",
-                "Taxa de Casos Graves (%)": "{:.3f}%",
-                "Taxa de Óbito (%)": "{:.3f}%"
+                "Taxa de Hospitalização": "{:.2f}%",
+                "Taxa de Casos Graves": "{:.3f}%",
+                "Taxa de Óbito": "{:.3f}%"
             }),
             use_container_width=True,
             hide_index=True
@@ -312,44 +285,77 @@ def render(dadosDengue: DataFrame):
 
 
     with abaInterna2:
-        st.subheader("Onde ocorreram mais internações e qual o perfil dos internados?")
+        st.subheader("Onde ocorreram mais internações?")
         dadosHospitalizados = dadosLimpos[dadosLimpos['HOSPITALIZ'] == 1].copy()
         st.write(f"Total de pacientes hospitalizados analisados nesta seção: **{len(dadosHospitalizados):,}**")
         st.divider()
 
-        st.subheader("1. Distribuição Geográfica das Internações")
+        st.subheader("1. Distribuição Geográfica das Internações e óbitos")
         dadosRegiao = dadosHospitalizados['Regiao'].value_counts().reset_index()
         dadosRegiao.columns = ['Regiao', 'Internacoes']
+        dadosRegiaoObitos = dadosHospitalizados['Regiao'].value_counts().reset_index()
+        dadosRegiaoObitos.columns = ['Regiao', 'Obitos']
         
         colReg, colEst = st.columns(2)
         with colReg:
-            figuraPizzaRegiao = px.pie(dadosRegiao, values='Internacoes', names='Regiao', title='Internações por Região', hole=0.3)
-            st.plotly_chart(figuraPizzaRegiao, use_container_width=True)
+            fig, ax = plt.subplots(figsize=(6, 6))
+            ax.pie(
+                dadosRegiao['Internacoes'], 
+                labels=dadosRegiao['Regiao'], 
+                autopct='%1.1f%%', 
+                startangle=90, 
+                wedgeprops=dict(width=0.4, edgecolor='w')
+            )
+            ax.set_title('Internações por Região')
+            fig.tight_layout()
+            st.pyplot(fig)
+            plt.close(fig)
             
         with colEst:
             dadosEstadosHosp = dadosHospitalizados['Estado'].value_counts().reset_index()
             dadosEstadosHosp.columns = ['Estado', 'Internacoes']
-            figuraTopEstados = px.bar(dadosEstadosHosp.head(10), x='Estado', y='Internacoes', title='Top 10 Estados com Mais Hospitalizações')
-            st.plotly_chart(figuraTopEstados, use_container_width=True)
+            
+            fig, ax = plt.subplots(figsize=(8, 6))
+            ax.bar(dadosEstadosHosp.head(10)['Estado'], dadosEstadosHosp.head(10)['Internacoes'], color='#1f77b4', edgecolor='black')
+            ax.set_title('Top 10 Estados com Mais Hospitalizações')
+            ax.set_xlabel('Estado')
+            ax.set_ylabel('Internações')
+            ax.grid(axis='y', linestyle='--', alpha=0.7)
+            fig.tight_layout()
+            st.pyplot(fig)
+            plt.close(fig)
 
-        st.divider()
-        st.subheader("2. Perfil dos Pacientes Hospitalizados (Sexo e Raça/Cor)")
+        dadosObitos = dadosLimpos[dadosLimpos['DT_OBITO'].notna()].copy()
         
-        dadosSexo = dadosHospitalizados.dropna(subset=['CS_SEXO']).copy()
-        dadosSexo['Sexo'] = dadosSexo['CS_SEXO'].replace({'M': 'Masculino', 'F': 'Feminino'})
-        contagemSexo = dadosSexo['Sexo'].value_counts().reset_index()
-        contagemSexo.columns = ['Sexo', 'Internacoes']
+        dadosRegiaoObitos = dadosObitos['Regiao'].value_counts().reset_index()
+        dadosRegiaoObitos.columns = ['Regiao', 'Obitos']
+        
+        dadosEstadosObitos = dadosObitos['Estado'].value_counts().reset_index()
+        dadosEstadosObitos.columns = ['Estado', 'Obitos']
 
-        dadosRaca = dadosHospitalizados.dropna(subset=['CS_RACA']).copy()
-        dadosRaca = dadosRaca[dadosRaca['CS_RACA'] != 9]
-        dadosRaca['Raca'] = dadosRaca['CS_RACA'].replace({1: 'Branca', 2: 'Preta', 3: 'Amarela', 4: 'Parda', 5: 'Indígena'})
-        contagemRaca = dadosRaca['Raca'].value_counts().reset_index()
-        contagemRaca.columns = ['Raca/Cor', 'Internacoes']
-
-        colSexo, colRaca = st.columns(2)
-        with colSexo:
-            figuraPizzaSexo = px.pie(contagemSexo, values='Internacoes', names='Sexo', title='Distribuição por Sexo (Hospitalizados)')
-            st.plotly_chart(figuraPizzaSexo, use_container_width=True)
-        with colRaca:
-            figuraPizzaRaca = px.pie(contagemRaca, values='Internacoes', names='Raca/Cor', title='Distribuição por Raça/Cor (Hospitalizados)')
-            st.plotly_chart(figuraPizzaRaca, use_container_width=True)
+        st.subheader("2. Distribuição Geográfica dos Óbitos")
+        colReg_Ob, colEst_Ob = st.columns(2)
+        with colReg_Ob:
+            fig, ax = plt.subplots(figsize=(6, 6))
+            ax.pie(
+                dadosRegiaoObitos['Obitos'], 
+                labels=dadosRegiaoObitos['Regiao'], 
+                autopct='%1.1f%%', 
+                startangle=90, 
+                wedgeprops=dict(width=0.4, edgecolor='w')
+            )
+            ax.set_title('Óbitos por Região')
+            fig.tight_layout()
+            st.pyplot(fig)
+            plt.close(fig)
+            
+        with colEst_Ob:
+            fig, ax = plt.subplots(figsize=(8, 6))
+            ax.bar(dadosEstadosObitos.head(10)['Estado'], dadosEstadosObitos.head(10)['Obitos'], color='#400000', edgecolor='black')
+            ax.set_title('Top 10 Estados com Mais Óbitos')
+            ax.set_xlabel('Estado')
+            ax.set_ylabel('Óbitos')
+            ax.grid(axis='y', linestyle='--', alpha=0.7)
+            fig.tight_layout()
+            st.pyplot(fig)
+            plt.close(fig)
