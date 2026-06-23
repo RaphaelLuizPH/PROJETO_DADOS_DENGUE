@@ -1,0 +1,28 @@
+codigoUF,sigla,regiao,nome
+11,RO,Norte,Rondônia
+12,AC,Norte,Acre
+13,AM,Norte,Amazonas
+14,RR,Norte,Roraima
+15,PA,Norte,Pará
+16,AP,Norte,Amapá
+17,TO,Norte,Tocantins
+21,MA,Nordeste,Maranhão
+22,PI,Nordeste,Piauí
+23,CE,Nordeste,Ceará
+24,RN,Nordeste,Rio Grande do Norte
+25,PB,Nordeste,Paraíba
+26,PE,Nordeste,Pernambuco
+27,AL,Nordeste,Alagoas
+28,SE,Nordeste,Sergipe
+29,BA,Nordeste,Bahia
+31,MG,Sudeste,Minas Gerais
+32,ES,Sudeste,Espírito Santo
+33,RJ,Sudeste,Rio de Janeiro
+35,SP,Sudeste,São Paulo
+41,PR,Sul,Paraná
+42,SC,Sul,Santa Catarina
+43,RS,Sul,Rio Grande do Sul
+50,MS,Centro-Oeste,Mato Grosso do Sul
+51,MT,Centro-Oeste,Mato Grosso
+52,GO,Centro-Oeste,Goiás
+53,DF,Centro-Oeste,Distrito Federal
