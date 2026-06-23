@@ -1,7 +1,9 @@
 import streamlit as st
 import pandas as pd
 import matplotlib.pyplot as plt
+import numpy as np
 from pandas import DataFrame
+from datetime import date
 
 import helpers
 
@@ -10,17 +12,23 @@ import helpers
 def render(df: DataFrame):
     st.title("Dengue Grave e Sinais de Alarme")
     st.divider()
-
+    
     __tempo_medio_obito__(df.copy())
 
     __taxa_de_letalidade__(df.copy())
 
     __idades__(df.copy())
-
+    
     __hospitalizacoes__(df.copy())
-
+    
     __tempo_hospitalizacoes__(df.copy())
 
+    
+    __obitos_comorbidades__(df.copy())
+    
+    __tempo_ate_diagnostico__(df.copy())
+    
+    
 
 
 def __tempo_medio_obito__(df : DataFrame):
@@ -84,19 +92,22 @@ def __idades__(df: DataFrame):
 def __hospitalizacoes__(df: DataFrame):
 
     st.title("Hospitalizações")
+    df["HOSPITALIZ"] = df["HOSPITALIZ"].replace([0, 9], np.nan)
 
+    df = df.dropna(subset=["HOSPITALIZ"])
+    
     hospitalizados = df[df["HOSPITALIZ"] == 1]
 
-
-    total = len(df)
+    total = len(df["HOSPITALIZ"])
 
     quant = len(hospitalizados)
-
+    
     porc = (quant / total) * 100
 
     st.metric("Porcentagem de hospitalizações confirmadas", f"{porc:.2f}%")
 
     st.metric("Número total de hospitalizações", f"{quant}")
+
 
 
 def __tempo_hospitalizacoes__(df: DataFrame):
@@ -122,3 +133,195 @@ def __tempo_hospitalizacoes__(df: DataFrame):
     media = clean["DIAS_ATE_ENC"].mean()
 
     st.metric("Média de dias até encerramento", f"{media:.2f}")
+    
+def __obitos_comorbidades__(df: DataFrame):
+
+    st.title("Óbitos e Comorbidades")
+
+    # Colunas das doenças pré-existentes
+    comorbidades = [
+        "DIABETES",
+        "HEMATOLOG",
+        "HEPATOPAT",
+        "RENAL",
+        "HIPERTENSA",
+        "ACIDO_PEPT",
+        "AUTO_IMUNE"
+    ]
+
+    # Manter apenas colunas necessárias
+    cols = ["EVOLUCAO"] + comorbidades
+
+    dfc = df[cols].copy()
+
+    # Converter para numérico
+    for col in cols:
+        dfc[col] = pd.to_numeric(dfc[col], errors="coerce")
+
+    # Tratar valores ignorados
+    dfc = dfc.replace(9, pd.NA)
+
+    # Apenas óbitos
+    obitos = dfc[dfc["EVOLUCAO"] == 2]
+
+    total_obitos = len(obitos)
+
+    contagens = {
+        "Diabetes": (obitos["DIABETES"] == 1).sum(),
+        "Hematológicas": (obitos["HEMATOLOG"] == 1).sum(),
+        "Hepatopatias": (obitos["HEPATOPAT"] == 1).sum(),
+        "Renal": (obitos["RENAL"] == 1).sum(),
+        "Hipertensão": (obitos["HIPERTENSA"] == 1).sum(),
+        "Ácido-Péptica": (obitos["ACIDO_PEPT"] == 1).sum(),
+        "Autoimune": (obitos["AUTO_IMUNE"] == 1).sum()
+    }
+
+    serie = pd.Series(contagens).sort_values(ascending=False)
+
+    st.bar_chart(
+        serie,
+        x_label="Comorbidade",
+        y_label="Quantidade de Óbitos"
+    )
+
+    st.metric("Total de óbitos", total_obitos)
+
+    com_alguma_comorbidade = (
+        obitos[comorbidades]
+        .eq(1)
+        .any(axis=1)
+        .sum()
+    )
+
+    st.metric(
+        "Óbitos com pelo menos uma comorbidade",
+        com_alguma_comorbidade
+    )
+    
+def __obitos_comorbidades__(df: DataFrame):
+    st.write("começou a executar")
+    st.title("Óbitos e Comorbidades")
+
+    # Colunas das doenças pré-existentes
+    comorbidades = [
+        "DIABETES",
+        "HEMATOLOG",
+        "HEPATOPAT",
+        "RENAL",
+        "HIPERTENSA",
+        "ACIDO_PEPT",
+        "AUTO_IMUNE"
+    ]
+
+    # Manter apenas colunas necessárias
+    cols = ["EVOLUCAO"] + comorbidades
+
+    dfc = df[cols].copy()
+
+    # Converter para numérico
+    for col in cols:
+        dfc[col] = pd.to_numeric(dfc[col], errors="coerce")
+
+    # Tratar valores ignorados
+    dfc = dfc.replace(9, pd.NA)
+
+    # Apenas óbitos
+    obitos = dfc[dfc["EVOLUCAO"] == 2]
+
+    total_obitos = len(obitos)
+
+    contagens = {
+        "Diabetes": (obitos["DIABETES"] == 1).sum(),
+        "Hematológicas": (obitos["HEMATOLOG"] == 1).sum(),
+        "Hepatopatias": (obitos["HEPATOPAT"] == 1).sum(),
+        "Renal": (obitos["RENAL"] == 1).sum(),
+        "Hipertensão": (obitos["HIPERTENSA"] == 1).sum(),
+        "Ácido-Péptica": (obitos["ACIDO_PEPT"] == 1).sum(),
+        "Autoimune": (obitos["AUTO_IMUNE"] == 1).sum()
+    }
+
+    serie = pd.Series(contagens).sort_values(ascending=False)
+
+    st.bar_chart(
+        serie,
+        x_label="Comorbidade",
+        y_label="Quantidade de Óbitos"
+    )
+    st.write("passou pelo barchart")
+    st.metric("Total de óbitos", total_obitos)
+
+    com_alguma_comorbidade = (
+        obitos[comorbidades]
+        .eq(1)
+        .any(axis=1)
+        .sum()
+    )
+
+    st.metric(
+        "Óbitos com pelo menos uma comorbidade",
+        com_alguma_comorbidade
+    )
+
+
+def __tempo_ate_diagnostico__(df: DataFrame):
+
+    st.title("Tempo até o Diagnóstico")
+
+    dfc = df[['DT_NOTIFIC', 'SEM_PRI']].copy()
+
+    # Remove linhas sem dados
+    dfc = dfc.dropna(subset=['DT_NOTIFIC', 'SEM_PRI'])
+
+    # Converte para data
+    dfc['DT_NOTIFIC'] = pd.to_datetime(
+        dfc['DT_NOTIFIC'],
+        errors='coerce'
+    ).dt.date
+
+    # Converte semana epidemiológica para data
+    dfc['DATA_SEM_PRI'] = [
+       date.fromisocalendar(
+            int(semana // 100),
+            int(semana % 100),
+            1
+        )
+        for semana in dfc['SEM_PRI']
+    ]
+
+    # Diferença em dias
+    dfc['DIFERENCA_DIAS'] = [
+        (dt_notific - dt_sem).days
+        for dt_notific, dt_sem in zip(
+            dfc['DT_NOTIFIC'],
+            dfc['DATA_SEM_PRI']
+        )
+    ]
+
+    # Remove valores absurdos
+    dfc = dfc[
+        (dfc['DIFERENCA_DIAS'] >= 0) &
+        (dfc['DIFERENCA_DIAS'] <= 60)
+    ]
+
+    # Agrupa para gráfico
+    count = (
+        dfc['DIFERENCA_DIAS']
+        .value_counts()
+        .sort_index()
+    )
+
+    st.bar_chart(
+        count,
+        x_label="Dias entre sintomas e notificação",
+        y_label="Quantidade de casos"
+    )
+
+    st.metric(
+        "Tempo médio até diagnóstico",
+        f"{dfc['DIFERENCA_DIAS'].mean():.2f} dias"
+    )
+
+    st.metric(
+        "Maior intervalo encontrado",
+        f"{dfc['DIFERENCA_DIAS'].max()} dias"
+    )
