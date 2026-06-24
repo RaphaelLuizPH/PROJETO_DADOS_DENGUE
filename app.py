@@ -3,8 +3,7 @@ import numpy as np
 import re
 import streamlit as st
 import helpers
-import analysis.yasmin
-import analysis.severity_analysis
+from analysis import yasmin, severity_analysis, analise_dengue
 
 dengue_df = pd.read_csv("data/DENGBR_26.csv", low_memory=False)
 ibge = pd.read_csv("data/municipios.csv", encoding="utf-8-sig")
@@ -18,16 +17,17 @@ peek = ibge[:1000]
 bar = st.sidebar
 
 
-tab = bar.selectbox("Selecione a aba", ["Óbitos e Hospitalizações", "Yasmin"])
+tab = bar.selectbox("Selecione a aba", ["Óbitos e Hospitalizações", "Yasmin", "Analise da Dengue"])
 
 
 
 match tab:
     case "Yasmin":
-        analysis.yasmin.render(dengue_df)
+        yasmin.render(dengue_df)
     case "Óbitos e Hospitalizações":
-        analysis.severity_analysis.render(dengue_df)
-
+        severity_analysis.render(dengue_df)
+    case "Analise da Dengue":
+       analise_dengue.render()
 
 
 
