@@ -13,21 +13,20 @@ def render(df: DataFrame):
 
     __perfil_dengue__(df.copy())
 
+    __sintomas_frequentes__(df.copy())
 
-# O perfil deve mostrar qual é o mais predominante em
-# Sexo, Raça, Idade e Escolaridade nos casos de Dengue
+    __comparativo_h_e_m__(df.copy())
+
+
 def __perfil_dengue__(df: DataFrame):
     st.title("Perfil dos Pacientes com Dengue")
 
-    # Limpeza dos dados, tirando os que estão nulos
     dfc = df.dropna(
         subset=['NU_IDADE_N', 'CS_SEXO', 'CS_RACA', 'CS_ESCOL_N']
     ).copy()
 
-    # Limpeza dos dados, limpando os dados que foram preenchidos com 9: Ignorado
     dfc = dfc[dfc['CS_RACA'] != 9]
 
-    # Limpeza dos dados para 10:Não se aplica
     dfc = dfc[dfc['CS_ESCOL_N'] != 10]
 
     def converter_idade(valor):
@@ -51,17 +50,16 @@ def __perfil_dengue__(df: DataFrame):
 
         return None
 
-    dfc['IDADE_ANOS'] = dfc['NU_IDADE_N'].apply(converter_idade)
+    dfc = helpers.idade_real(dfc)
 
-    # Limpeza dos dados onde são menores que 0 e maiores que 120
     dfc = dfc[
-        (dfc['IDADE_ANOS'] >= 0) &
-        (dfc['IDADE_ANOS'] <= 120)
+        (dfc['IDADE_REAL'] >= 0) &
+        (dfc['IDADE_REAL'] <= 120)
         ]
 
     dfc['FAIXA_ETARIA'] = pd.cut(
-        dfc['NU_IDADE_N'],
-        bins=[0, 10, 20, 30, 40, 50, 60, 70, 80, 120],
+        dfc['IDADE_REAL'],
+        bins=[0, 10, 20, 30, 40, 50, 60, 70, 80, 121],
         labels=[
             '0-9',
             '10-19',
@@ -81,16 +79,13 @@ def __perfil_dengue__(df: DataFrame):
         'F': 'Feminino'
     })
 
-    st.write("Linhas após limpeza:", len(dfc))
+    DEBUG = False
 
-    st.write("CS_SEXO")
-    st.write(dfc["CS_SEXO"].value_counts())
-
-    st.write("CS_RACA")
-    st.write(dfc["CS_RACA"].value_counts())
-
-    st.write("CS_ESCOL_N")
-    st.write(dfc["CS_ESCOL_N"].value_counts())
+    if DEBUG:
+        st.write("Linhas após limpeza:", len(dfc))
+        st.write(dfc["CS_SEXO"].value_counts())
+        st.write(dfc["CS_RACA"].value_counts())
+        st.write(dfc["CS_ESCOL_N"].value_counts())
 
     sexo_qtd = sexo.value_counts().max()
     sexo_nome = sexo.value_counts().idxmax()
@@ -126,7 +121,7 @@ def __perfil_dengue__(df: DataFrame):
     resumo = pd.DataFrame({
         'Característica': [
             f'Sexo: {sexo_nome}',
-            f'FaixaEtária: {faixa_nome}',
+            f'Faixa Etária: {faixa_nome}',
             f'Raça/Cor: {raca_nome}',
             f'Escolaridade: {esc_nome}'
         ],
@@ -143,10 +138,223 @@ def __perfil_dengue__(df: DataFrame):
         x='Característica',
         y='Quantidade',
         text='Quantidade',
-        title='Perfil Predominante dos Pacientes com Dengue'
+        title='Perfil Predominante dos Pacientes com Dengue',
+        color='Característica'
     )
 
-    fig.update_traces(textposition='outside')
+    fig.update_traces(
+        textposition='outside'
+    )
+
+    fig.update_layout(
+        template='plotly_dark',
+        showlegend=False
+    )
 
     st.plotly_chart(fig, use_container_width=True)
-    
+
+
+def __sintomas_frequentes__(df: DataFrame):
+    st.title("Sintomas frequentes de Dengue")
+
+    sintomas = [
+        "FEBRE",
+        "DOR_CORPO",
+        "CEFALEIA",
+        "NAUSEA",
+        "VOMITO",
+    ]
+
+    colunas = [c for c in sintomas if c in df.columns]
+
+    dfc = df[colunas].copy()
+
+    for col in colunas:
+        dfc[col] = dfc[col].replace({2: 0, 9: 0}).fillna(0)
+        dfc[col] = dfc[col].apply(lambda x: 1 if x == 1 else 0)
+
+    contagem = dfc.sum().sort_values(ascending=False)
+
+    maior_sintoma = contagem.idxmax()
+    maior_valor = contagem.max()
+    total = contagem.sum()
+    percentual = (maior_valor / total) * 100
+
+    st.subheader("Ranking de sintomas")
+
+    fig, ax = plt.subplots()
+
+    fig.patch.set_alpha(0)
+    ax.set_facecolor("none")
+
+    ax.pie(
+        contagem.values,
+        labels=contagem.index,
+        autopct='%1.1f%%',
+        startangle=90,
+        textprops={'color': 'white'}
+    )
+
+    centre_circle = plt.Circle((0, 0), 0.60, fc='none')
+    fig.gca().add_artist(centre_circle)
+
+    ax.set_title("Distribuição dos sintomas", color='white')
+
+    st.pyplot(fig)
+
+    st.markdown(
+        f"### Sintoma mais comum: **{maior_sintoma}**"
+    )
+
+    st.markdown(
+        f"### Representa **{percentual:.2f}%** dos casos de sintomas, sendo o principal sintoma"
+    )
+
+
+def __comparativo_h_e_m__(df: DataFrame):
+    st.title("Comparativo entre Homens e Mulheres")
+
+    dfc = df.copy()
+
+    casos = dfc["CS_SEXO"].value_counts()
+
+    sexo_casos = casos.idxmax()
+    qtd_casos = casos.max()
+
+    sintomas = [
+        "FEBRE",
+        "DOR_CORPO",
+        "CEFALEIA",
+        "NAUSEA",
+        "VOMITO"
+    ]
+
+    sintomas_validos = [s for s in sintomas if s in dfc.columns]
+
+    total_homens_sintomas = 0
+    total_mulheres_sintomas = 0
+
+    for sintoma in sintomas_validos:
+        total_homens_sintomas += len(
+            dfc[
+                (dfc["CS_SEXO"] == "M") &
+                (dfc[sintoma] == 1)
+                ]
+        )
+
+        total_mulheres_sintomas += len(
+            dfc[
+                (dfc['CS_SEXO'] == "F") &
+                (dfc[sintoma] == 1)
+                ]
+        )
+
+    if total_homens_sintomas > total_mulheres_sintomas:
+        sexo_sintomas = "Masculino"
+        qtd_sintomas = total_homens_sintomas
+    else:
+        sexo_sintomas = "Feminino"
+        qtd_sintomas = total_mulheres_sintomas
+
+    if "HOSPITALIZ" in dfc.columns:
+
+        hospital = (
+            dfc[dfc["HOSPITALIZ"] == 1].groupby("CS_SEXO")
+            .size()
+        )
+
+        sexo_hospital = (
+            "Masculino"
+            if hospital.idxmax() == "M"
+            else "Feminino"
+        )
+
+        qtd_hospital = hospital.max()
+
+    else:
+        sexo_hospital = "N/A"
+        qtd_hospital = 0
+
+    if "EVOLUCAO" in dfc.columns:
+
+        evol = (
+            dfc[dfc["EVOLUCAO"].notna()].groupby("CS_SEXO").size()
+        )
+
+        qtd_evol_h = evol.get("M", 0)
+        qtd_evol_f = evol.get("F", 0)
+
+    else:
+        qtd_evol_h = 0
+        qtd_evol_f = 0
+
+    qtd_casos_h = casos.get("M", 0)
+    qtd_casos_f = casos.get("F", 0)
+
+    if "HOSPITALIZ" in dfc.columns:
+
+        hospital = (
+            dfc[dfc["HOSPITALIZ"] == 1].groupby("CS_SEXO").size()
+        )
+
+        qtd_hospital_h = hospital.get("M", 0)
+        qtd_hospital_f = hospital.get("F", 0)
+
+    else:
+        qtd_hospital_h = 0
+        qtd_hospital_f = 0
+
+    comparativo = pd.DataFrame({
+        "Categoria": [
+            "Casos", "Casos",
+            "Sintomas", "Sintomas",
+            "Hospitalizações", "Hospitalizações",
+            "Evolução", "Evolução"
+        ],
+        "Sexo": [
+            "Masculino", "Feminino",
+            "Masculino", "Feminino",
+            "Masculino", "Feminino",
+            "Masculino", "Feminino"
+        ],
+        "Quantidade": [
+            qtd_casos_h,
+            qtd_casos_f,
+            total_homens_sintomas,
+            total_mulheres_sintomas,
+            qtd_hospital_h,
+            qtd_hospital_f,
+            qtd_evol_h,
+            qtd_evol_f
+        ]
+    })
+
+    fig = px.bar(
+        comparativo,
+        x="Categoria",
+        y="Quantidade",
+        color="Sexo",
+        barmode="group",
+        text="Quantidade",
+        title="Comparativo entre Homens e Mulheres"
+    )
+
+    fig.update_traces(textposition="outside")
+
+    st.plotly_chart(fig, use_container_width=True)
+
+    st.subheader("Conclusão")
+
+    for categoria in comparativo["Categoria"].unique():
+        dados = comparativo[
+            comparativo["Categoria"] == categoria
+            ]
+
+        vencedor = dados.loc[
+            dados["Quantidade"].idxmax()
+        ]
+
+        st.markdown(
+            f"- **{categoria}**: predominância do sexo "
+            f"**{vencedor['Sexo']}** ({vencedor['Quantidade']:,} registros)"
+        )
