@@ -149,3 +149,4 @@ def __perfil_dengue__(df: DataFrame):
     fig.update_traces(textposition='outside')
 
     st.plotly_chart(fig, use_container_width=True)
+    
