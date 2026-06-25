@@ -147,8 +147,44 @@ def __perfil_dengue__(df: DataFrame):
     )
 
     fig.update_layout(
-        template='plotly_dark',
-        showlegend=False
+        template='plotly_white',
+        showlegend=False,
+        xaxis_title='Características dos pacientes',
+        yaxis_title='Quantidade de registros',
+        plot_bgcolor='white',
+        paper_bgcolor='white',
+        font=dict(color='black'),
+        margin=dict(l=80, r=40, t=80, b=100)
+    )
+
+    fig.update_xaxes(
+        title_text='Características dos pacientes',
+        showline=True,
+        linewidth=2,
+        linecolor='black',
+        mirror=True,
+        ticks='outside',
+        tickcolor='black',
+        tickfont=dict(color='black'),
+        title_font=dict(color='black'),
+        showticklabels=True,
+        tickangle=-20
+    )
+
+    fig.update_yaxes(
+        title_text='Quantidade de registros',
+        showline=True,
+        linewidth=2,
+        linecolor='black',
+        mirror=True,
+        ticks='outside',
+        tickcolor='black',
+        tickfont=dict(color='black'),
+        title_font=dict(color='black'),
+        showticklabels=True,
+        showgrid=True,
+        gridcolor='lightgray',
+        rangemode='tozero'
     )
 
     st.plotly_chart(fig, use_container_width=True)
@@ -182,33 +218,49 @@ def __sintomas_frequentes__(df: DataFrame):
 
     st.subheader("Ranking de sintomas")
 
-    fig, ax = plt.subplots()
+    contagem = contagem.sort_values(ascending=True)
+
+    fig, ax = plt.subplots(figsize=(8, 5))
 
     fig.patch.set_alpha(0)
     ax.set_facecolor("none")
 
-    ax.pie(
+    cores=["#095AC3", "#BAC005", "#DB650A", "#EF0808", "#ACB12A"]
+
+    barras = ax.barh(
+        contagem.index,
         contagem.values,
-        labels=contagem.index,
-        autopct='%1.1f%%',
-        startangle=90,
-        textprops={'color': 'white'}
+        color=cores
     )
 
-    centre_circle = plt.Circle((0, 0), 0.60, fc='none')
-    fig.gca().add_artist(centre_circle)
+    ax.set_title(
+        "Sintomas mais frequentes em pacientes com dengue",
+        fontsize=14,
+        fontweight="bold",
+        color="white"
+    )
 
-    ax.set_title("Distribuição dos sintomas", color='white')
+    ax.set_xlabel("Quantidade de registros", color="black")
+    ax.set_ylabel("Sintomas", color="black")
+
+    ax.tick_params(axis="x", colors="black")
+    ax.tick_params(axis="y", colors="black")
+
+    for barra in barras:
+        largura = barra.get_width()
+        ax.text(
+            largura,
+            barra.get_y() + barra.get_height() / 2,
+            f" {int(largura)}",
+            va="center",
+            color="black",
+            fontweight="bold"
+        )
+
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
 
     st.pyplot(fig)
-
-    st.markdown(
-        f"### Sintoma mais comum: **{maior_sintoma}**"
-    )
-
-    st.markdown(
-        f"### Representa **{percentual:.2f}%** dos casos de sintomas, sendo o principal sintoma"
-    )
 
 
 def __comparativo_h_e_m__(df: DataFrame):
@@ -336,10 +388,42 @@ def __comparativo_h_e_m__(df: DataFrame):
         color="Sexo",
         barmode="group",
         text="Quantidade",
-        title="Comparativo entre Homens e Mulheres"
+        title="Comparativo entre Homens e Mulheres",
+        color_discrete_map={
+        "Masculino": "#2E86C1",
+        "Feminino": "#E91E63"
+    }
     )
 
     fig.update_traces(textposition="outside")
+
+    fig.update_layout(
+        xaxis_title="Categoria",
+        yaxis_title="Quantidade de registros",
+        legend_title="Sexo",
+        template="plotly_white",
+        plot_bgcolor="white",
+        paper_bgcolor="white",
+        font=dict(color="black")
+    )
+
+    fig.update_xaxes(
+        showline=True,
+        linewidth=2,
+        linecolor="black",
+        mirror=False,
+        ticks="outside",
+        tickcolor="black"
+    )
+
+    fig.update_yaxes(
+        showline=True,
+        linewidth=2,
+        linecolor="black",
+        mirror=False,
+        ticks="outside",
+        tickcolor="black"
+    )
 
     st.plotly_chart(fig, use_container_width=True)
 

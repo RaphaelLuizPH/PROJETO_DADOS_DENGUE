@@ -34,7 +34,7 @@ mapeamentoUFs = {
 }
 
 def render(dadosDengue: DataFrame):
-    st.title("Análise de Dengue - Natanael")
+    st.title("Análise de Dengue por Estado")
     
     abaInterna1, abaInterna2 = st.tabs([
         "Risco por Estado", 
