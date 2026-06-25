@@ -4,10 +4,7 @@ import matplotlib.pyplot as plt
 from pandas import DataFrame
 from datetime import date
 import numpy as np
-
 import helpers
-
-
 
 def render(df: DataFrame):
     st.title("Dengue Grave e Sinais de Alarme")
@@ -29,30 +26,60 @@ def render(df: DataFrame):
     
     __hospitalizacao_pizza__(df.copy())
 
-def __tempo_medio_obito__(df : DataFrame):
+def __tempo_medio_obito__(df: DataFrame):
 
-    st.title("Óbitos")
+    st.title("Óbitos ocasionados pela dengue no Brasil nos ultimos 6 meses")
 
+    dfc = df.dropna(subset=["DT_OBITO", "DT_SIN_PRI"]).copy()
 
-    dfc = df.dropna(subset=['DT_OBITO', 'DT_SIN_PRI']).copy()
+    dfc["DT_OBITO"] = pd.to_datetime(dfc["DT_OBITO"], format="mixed", errors="coerce")
+    dfc["DT_SIN_PRI"] = pd.to_datetime(dfc["DT_SIN_PRI"], format="mixed", errors="coerce")
 
-    dfc["DT_OBITO"] = pd.to_datetime(dfc["DT_OBITO"], format="mixed")
-    dfc["DT_SIN_PRI"] = pd.to_datetime(dfc["DT_SIN_PRI"], format="mixed")
+    dfc = dfc.dropna(subset=["DT_OBITO", "DT_SIN_PRI"])
 
-    filtered = dfc[['DT_OBITO','DT_SIN_PRI']].copy()
+    data_final = dfc["DT_OBITO"].max()
+    data_inicial = data_final - pd.DateOffset(months=6)
 
-    filtered["PRI_SINT_ATE_OBITO"] = filtered['DT_OBITO'] - filtered['DT_SIN_PRI']
+    dfc = dfc[
+        (dfc["DT_OBITO"] >= data_inicial) &
+        (dfc["DT_OBITO"] <= data_final)
+    ]
+
+    filtered = dfc[["DT_OBITO", "DT_SIN_PRI"]].copy()
+
+    filtered["PRI_SINT_ATE_OBITO"] = filtered["DT_OBITO"] - filtered["DT_SIN_PRI"]
     filtered["DIAS_ATE_OBITO"] = filtered["PRI_SINT_ATE_OBITO"].dt.days
 
-    st.subheader("Tempo entre o primeiro sintoma e o óbito")
+    # Remove valores negativos, caso existam erros nos dados
+    filtered = filtered[filtered["DIAS_ATE_OBITO"] >= 0]
 
-    count = filtered["DIAS_ATE_OBITO"].value_counts().sort_index()
+    st.subheader(
+        "Distribuição dos óbitos por dias após o primeiro sintoma de dengue nos últimos 6 meses"
+    )
 
-    st.bar_chart(count,  x_label="Dias até o óbito", y_label="Número de Pacientes")
+    count = (
+        filtered["DIAS_ATE_OBITO"]
+        .value_counts()
+        .sort_index()
+        .reset_index()
+    )
+
+    count.columns = ["Dias até o óbito", "Número de óbitos"]
+
+    st.bar_chart(
+        count,
+        x="Dias até o óbito",
+        y="Número de óbitos",
+        x_label="Dias entre o primeiro sintoma e o óbito",
+        y_label="Número de óbitos"
+    )
 
     avg = filtered["DIAS_ATE_OBITO"].mean()
 
-    st.metric("Tempo médio do primeiro sintoma até o óbito", f"{avg:.2f}")
+    st.metric(
+        "Tempo médio do primeiro sintoma até o óbito",
+        f"{avg:.2f} dias"
+    )
 
 def __taxa_de_letalidade__(df : DataFrame):
     infectados = len(df)
@@ -62,23 +89,20 @@ def __taxa_de_letalidade__(df : DataFrame):
 
     st.metric("Taxa de letalidade", f"{letalidade*100:.2f}%")
 
-
-
-
 def __idades__(df: DataFrame):
-    st.title("Idades")
+    st.title("Quantidade de casos por Idade")
 
     df = helpers.idade_real(df)
 
     count = df["IDADE_REAL"].value_counts().sort_index()
 
-    st.bar_chart(count, x_label="Idade", y_label="Quantidade de casos")
+    st.bar_chart(count, x_label="Idade dos Pacientes", y_label="Quantidade de casos")
 
     df = df[df["DT_OBITO"].notna()]
 
     count_obitos = df["IDADE_REAL"].value_counts().sort_index()
 
-    st.subheader("Óbito por idade")
+    st.subheader("Quantidade de óbitos por idade")
 
     st.bar_chart(count_obitos, x_label="Idade", y_label="Quantidade de óbitos")
 

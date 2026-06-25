@@ -3,9 +3,6 @@ import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 
-
-
-
 def render():
 
     st.set_page_config(
@@ -390,13 +387,6 @@ def render():
         da base.
         """)
 
-
-
-
-
-
-
-
 def corrigir_texto(texto):
     if not isinstance(texto, str):
         return texto
@@ -446,10 +436,6 @@ def normalizar_ibge(ibge):
         errors="coerce"
     )
 
-    # A base do IBGE tem 7 dígitos.
-    # A base da dengue usa o código SINAN/IBGE com 6 dígitos.
-    # Exemplo:
-    # 3205002 vira 320500
     ibge["codigo_sinan"] = (ibge["codigo_ibge"] // 10).astype("Int64")
 
     mapa_uf = {
@@ -464,11 +450,6 @@ def normalizar_ibge(ibge):
     ibge["uf"] = ibge["codigo_uf"].map(mapa_uf)
 
     return ibge
-
-
-# ---------------------------------------------------------
-# Preparação da base de dengue
-# ---------------------------------------------------------
 
 def preparar_dengue(dados):
     dados = dados.copy()
@@ -506,7 +487,6 @@ def preparar_dengue(dados):
 
     dados["uf_sigla"] = dados["sg_uf"].map(mapa_uf)
 
-    # Engenharia de dados
     dados["mes_notificacao"] = (
         dados["dt_notific"]
         .dt.to_period("M")
@@ -523,19 +503,12 @@ def preparar_dengue(dados):
         dados["dt_notific"] - dados["dt_sin_pri"]
     ).dt.days
 
-    # Remover duplicatas exatas
     dados = dados.drop_duplicates()
 
-    # Remover registros marcados como duplicidade no SINAN
     if "nduplic_n" in dados.columns:
         dados = dados[dados["nduplic_n"].fillna(0) != 2]
 
     return dados
-
-
-# ---------------------------------------------------------
-# Filtro geral
-# ---------------------------------------------------------
 
 def filtrar_dados(dados, ufs_escolhidas, data_inicio, data_fim):
     dados_filtrados = dados.copy()
@@ -553,11 +526,6 @@ def filtrar_dados(dados, ufs_escolhidas, data_inicio, data_fim):
 
     return dados_filtrados
 
-
-# ---------------------------------------------------------
-# Indicadores principais
-# ---------------------------------------------------------
-
 def calcular_indicadores(dados):
     total_notificacoes = len(dados)
     total_ufs = dados["uf_sigla"].nunique()
@@ -570,11 +538,6 @@ def calcular_indicadores(dados):
         "total_municipios": total_municipios,
         "media_dias_notificacao": media_dias_notificacao
     }
-
-
-# ---------------------------------------------------------
-# Agrupamento por município
-# ---------------------------------------------------------
 
 def agrupar_por_municipio(dados, ibge):
     casos_municipio = (
@@ -607,11 +570,6 @@ def agrupar_por_municipio(dados, ibge):
 
     return casos_municipio
 
-
-# ---------------------------------------------------------
-# Ranking de municípios
-# ---------------------------------------------------------
-
 def gerar_ranking_municipios(casos_municipio, top_n):
     ranking = (
         casos_municipio
@@ -621,11 +579,6 @@ def gerar_ranking_municipios(casos_municipio, top_n):
     )
 
     return ranking
-
-
-# ---------------------------------------------------------
-# Ranking por UF
-# ---------------------------------------------------------
 
 def gerar_ranking_ufs(dados):
     ranking_uf = (
@@ -637,11 +590,6 @@ def gerar_ranking_ufs(dados):
     )
 
     return ranking_uf
-
-
-# ---------------------------------------------------------
-# Evolução temporal
-# ---------------------------------------------------------
 
 def gerar_evolucao_temporal(dados, agrupamento):
     if agrupamento == "Dia":
@@ -681,11 +629,6 @@ def gerar_evolucao_temporal(dados, agrupamento):
         rotulo_x = "Mês da notificação"
 
     return evolucao, eixo_x, titulo, rotulo_x
-
-
-# ---------------------------------------------------------
-# Qualidade dos dados
-# ---------------------------------------------------------
 
 def analisar_qualidade_dados(dados_brutos, ibge):
     dados = dados_brutos.copy()
@@ -740,7 +683,6 @@ def analisar_qualidade_dados(dados_brutos, ibge):
         / total_registros
     ) * 100
 
-    # Informações ignoradas
     ignorados = {}
 
     if "cs_sexo" in dados.columns:
@@ -772,7 +714,6 @@ def analisar_qualidade_dados(dados_brutos, ibge):
             ascending=True
         )
 
-    # Inconsistências
     duplicidade_sinan = 0
 
     if "nduplic_n" in dados.columns:
